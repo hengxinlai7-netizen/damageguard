@@ -1,0 +1,115 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// 供 processResources 展开与 jar manifest 使用
+def mod_authors = 'hengx'
+
+println "Java: ${System.getProperty('java.version')}, JVM: ${System.getProperty('java.vm.version')} (${System.getProperty('java.vendor')}, ${System.getProperty('java.vm.name')})"
+println "Architecture: ${System.getProperty('os.arch')}"
+
+minecraft {
+    // 官方映射:1.20.1 运行期即使用 Mojang 官方名称
+    mappings channel: mapping_channel, version: mapping_version
+
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+    }
+}
+
+// Curios 只有「樱花头饰」用得到, 编译期 only(运行期缺席时走降级分支, 不会崩)。
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    
+    
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+// 展开 mods.toml / pack.mcmeta 中的 ${...} 占位符
+def resourceTargets = ['META-INF/mods.toml', 'pack.mcmeta']
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: '[1.20.1,1.20.2)',
+            forge_version          : forge_version,
+            forge_version_range    : '[47.2.0,)',
+            loader_version_range   : '[47,)',
+            mod_id                 : mod_id,
+            mod_name               : 'Damage Guard',
+            mod_license            : 'All Rights Reserved',
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : 'Sakura Bomb - a decorative 3D block build from a picture.'
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(resourceTargets) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                // Forge 从 MANIFEST 的这个属性加载 mixin 配置
+                'MixinConfigs'            : 'damageguard.mixins.json'
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifact jar
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
+}

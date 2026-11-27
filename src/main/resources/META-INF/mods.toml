@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="damageguard"
+version="${mod_version}"
+displayName="伤害闸"
+authors="hengx"
+description='''
+把"写血"限制在真正的伤害流程里：只有服务端主线程、且处于伤害/治疗/死亡/加载流程中的写入才被允许；
+模组在 tick 里直接把血量写成某个值的做法（包括直改同步数据）会被拒绝并记录调用方。
+'''
+
+[[dependencies.damageguard]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.damageguard]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"
